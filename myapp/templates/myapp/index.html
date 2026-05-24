@@ -1,0 +1,315 @@
+{% extends 'myapp/base.html' %}
+{% load humanize %}
+{% block body %}
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="min-h-screen bg-slate-100 py-10 px-4">
+  <div class="max-w-7xl mx-auto">
+
+    <!-- Header -->
+    <div class="mb-10">
+      <h1 class="text-4xl font-bold text-slate-800">
+        Expense Dashboard
+      </h1>
+      <p class="text-slate-500 mt-2">
+        Track your spending and visualize your expenses
+      </p>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+
+      <div class="bg-white rounded-2xl shadow-md p-6 border border-slate-200">
+        <h3 class="text-slate-500 text-sm font-medium">
+          Yearly Expenses
+        </h3>
+        <p class="text-3xl font-bold text-indigo-600 mt-3">
+          ₹ {{ yearly_sum|default:0|intcomma }}
+        </p>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-md p-6 border border-slate-200">
+        <h3 class="text-slate-500 text-sm font-medium">
+          Monthly Expenses
+        </h3>
+        <p class="text-3xl font-bold text-emerald-600 mt-3">
+          ₹ {{ monthly_sum|default:0|intcomma }}
+        </p>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-md p-6 border border-slate-200">
+        <h3 class="text-slate-500 text-sm font-medium">
+          Weekly Expenses
+        </h3>
+        <p class="text-3xl font-bold text-rose-600 mt-3">
+          ₹ {{ weekly_sum|default:0|intcomma }}
+        </p>
+      </div>
+
+    </div>
+
+    <!-- Form + Chart -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
+
+      <!-- Add Expense Form -->
+      <div class="bg-white rounded-2xl shadow-md p-6 border border-slate-200">
+
+        <h2 class="text-2xl font-semibold text-slate-800 mb-6">
+          Add Expense
+        </h2>
+
+        <form action="" method="POST" class="space-y-5">
+          {% csrf_token %}
+
+          <div>
+            <label class="block text-sm font-medium text-slate-600 mb-2">
+              Expense Name
+            </label>
+            {{ expense_form.name }}
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-600 mb-2">
+              Expense Amount
+            </label>
+            {{ expense_form.amount }}
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-600 mb-2">
+              Expense Category
+            </label>
+            {{ expense_form.category }}
+          </div>
+
+          <button
+            type="submit"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 transition text-white py-3 rounded-xl font-semibold shadow-md"
+          >
+            Save Expense
+          </button>
+        </form>
+      </div>
+
+      <!-- Chart -->
+      <div class="lg:col-span-2 bg-white rounded-2xl shadow-md p-6 border border-slate-200">
+
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-2xl font-semibold text-slate-800">
+            Expenses by Category
+          </h2>
+        </div>
+
+        <div class="h-[400px]">
+          <canvas id="mychart"></canvas>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Expenses Table -->
+    <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden mb-10">
+
+      <div class="px-6 py-5 border-b border-slate-200 flex justify-between items-center">
+        <h2 class="text-2xl font-semibold text-slate-800">
+          Recent Expenses
+        </h2>
+
+        <div class="text-lg font-bold text-indigo-600">
+          Total: ₹ {{ total_expenses|default:0|intcomma }}
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+
+        <table class="w-full">
+
+          <thead class="bg-slate-50">
+            <tr class="text-left text-slate-600 text-sm uppercase tracking-wider">
+              <th class="px-6 py-4">Date</th>
+              <th class="px-6 py-4">Name</th>
+              <th class="px-6 py-4">Category</th>
+              <th class="px-6 py-4">Amount</th>
+              <th class="px-6 py-4">Modify</th>
+              <th class="px-6 py-4">Delete</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-slate-200">
+
+            {% for expense in expenses %}
+            <tr class="hover:bg-slate-50 transition">
+
+              <td class="px-6 py-4 text-slate-700">
+                {{ expense.date }}
+              </td>
+
+              <td class="px-6 py-4 font-medium text-slate-800">
+                {{ expense.name }}
+              </td>
+
+              <td class="px-6 py-4">
+                {{ expense.category }}
+              </td>
+
+              <td class="px-6 py-4 font-bold text-emerald-600">
+                ₹ {{ expense.amount|intcomma }}
+              </td>
+
+              <td class="px-6 py-4">
+                <a
+                  href="{% url 'edit' expense.id %}"
+                  class="bg-indigo-100 text-indigo-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-200 transition"
+                >
+                  Modify
+                </a>
+              </td>
+
+              <td class="px-6 py-4">
+                <form method="POST" action="{% url 'delete' expense.id %}">
+                  {% csrf_token %}
+                  <button
+                    type="submit"
+                    class="bg-rose-100 text-rose-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-rose-200 transition"
+                  >
+                    Delete
+                  </button>
+                </form>
+              </td>
+
+            </tr>
+            {% endfor %}
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+    <!-- Daily Summary -->
+    <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden mb-10">
+
+      <div class="px-6 py-5 border-b border-slate-200">
+        <h2 class="text-2xl font-semibold text-slate-800">
+          Daily Expense Summary
+        </h2>
+      </div>
+
+      <div class="overflow-x-auto">
+
+        <table class="w-full">
+
+          <thead class="bg-slate-50">
+            <tr class="text-left text-slate-600 text-sm uppercase tracking-wider">
+              <th class="px-6 py-4">Date</th>
+              <th class="px-6 py-4">Total</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-slate-200">
+
+            {% for entry in daily_sum %}
+            <tr class="hover:bg-slate-50">
+
+              <td class="px-6 py-4">
+                {{ entry.date }}
+              </td>
+
+              <td class="px-6 py-4 font-semibold text-indigo-600">
+                ₹ {{ entry.sum|intcomma }}
+              </td>
+
+            </tr>
+            {% endfor %}
+
+          </tbody>
+
+        </table>
+
+      </div>
+    </div>
+
+    <!-- Hidden Category Table -->
+    <table id="cat-table" class="hidden">
+      <tbody>
+        {% for cat in category_sum %}
+        <tr>
+          <td>{{ cat.category }}</td>
+          <td>{{ cat.sum }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+  </div>
+</div>
+
+<!-- Tailwind Styling for Django Inputs -->
+<script>
+  document.querySelectorAll("input, select").forEach((el) => {
+    el.classList.add(
+      "w-full",
+      "border",
+      "border-slate-300",
+      "rounded-xl",
+      "px-4",
+      "py-3",
+      "focus:outline-none",
+      "focus:ring-2",
+      "focus:ring-indigo-500",
+      "focus:border-indigo-500"
+    );
+  });
+</script>
+
+<!-- Chart -->
+<script>
+  const categories = [];
+  const expenses = [];
+
+  const catSumDiv = document
+    .getElementById("cat-table")
+    .getElementsByTagName("td");
+
+  for (let i = 0; i < catSumDiv.length; i++) {
+
+    if (i % 2 === 0) {
+      categories.push(catSumDiv[i].innerText);
+    } else {
+      expenses.push(parseFloat(catSumDiv[i].innerText));
+    }
+  }
+
+  const ctx = document.getElementById("mychart");
+
+  new Chart(ctx, {
+    type: "doughnut",
+
+    data: {
+      labels: categories,
+
+      datasets: [{
+        label: "Expenses",
+        data: expenses,
+        borderWidth: 2,
+      }]
+    },
+
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+
+      plugins: {
+        legend: {
+          position: "bottom"
+        }
+      }
+    }
+  });
+</script>
+
+{% endblock %}
